@@ -1,6 +1,10 @@
 # Mini SWE Agent
 
-一个以学习为目的、从零逐步实现的 Mini SWE Agent 项目。重点是理解 SWE Agent 的底层原理、系统架构和运行机制，并保留学习者自主思考与编程实践的空间。
+[![Tests](https://github.com/ditto1501-oss/mini-swe-agent/actions/workflows/test.yml/badge.svg)](https://github.com/ditto1501-oss/mini-swe-agent/actions/workflows/test.yml)
+
+用 Python 标准库从零实现的终端编程 Agent。模型提出行动，执行器负责读写、搜索与运行命令。你可以指定一条验收命令，让失败的测试结果驱动下一轮修复。
+
+[实验设计](docs/EVALUATION.md) · [项目进度](PROGRESS.md) · [开发日志](docs/DEVLOG.md)
 
 ## 快速运行
 
@@ -8,6 +12,7 @@ Python 3.9+，只用标准库。在仓库根目录执行，Windows 可将 python
 
 ```sh
 python3 agent.py --demo
+python3 benchmark.py
 python3 -m unittest discover -s tests -v
 ```
 
@@ -24,17 +29,33 @@ mkdir scratch
 printf 'def add(a, b): return a - b\n' > scratch/calc.py
 printf 'from calc import add\nassert add(2, 3) == 5\n' > scratch/check.py
 python3 -B scratch/check.py
-python3 agent.py --root scratch --task "Fix add in calc.py. Run python -B check.py before and after. Do not change check.py."
+python3 agent.py --root scratch --task "Fix add in calc.py. Run python -B check.py before and after. Do not change check.py." --trace run.jsonl --verify python -B check.py
 python3 -B scratch/check.py
 ```
 
-首次检查应失败。最后独立核对检查脚本未变、实现正确且退出码为零。模型的完成声明只代表自报结果。最多请求 20 轮，可用 `--max-steps` 调整。
+首次检查应失败。最后独立核对检查脚本未变、实现正确且退出码为零。把 `--verify` 放在最后，其后全部参数组成验收命令。每次 finish 都需要确认验收，退出码非零会追加修复任务。省略该选项时输出仅为模型自报。`--trace` 只新建文件，重跑请换文件名。最多请求 20 轮，可用 `--max-steps` 调整。
 
-**只在隔离的、无敏感数据的一次性环境中使用。** 文件内容与命令输出会发送给模型。读和搜自动执行，写入整份文件与命令逐次展示并要求输入 y。命令在本机以当前用户身份运行，可以访问工作区外资源。工作目录、路径检查和 20 秒超时均不提供沙箱隔离。拒绝可疑命令，按 Ctrl+C 中止。
+**只在隔离的、无敏感数据的一次性环境中使用。** 文件内容与命令输出会发送给模型。读和搜自动执行，文件差异与命令逐次展示并要求输入 y。命令在本机以当前用户身份运行，可以访问工作区外资源。工作目录、路径检查和 20 秒超时均不提供沙箱隔离。拒绝可疑命令，按 Ctrl+C 中止。
 
 ## 阅读顺序
 
-从 [agent.py](agent.py) 的 solve 开始。模型先通过 plan 列出子任务，每轮从任务和历史观察构建输入，parse 校验 JSON，execute 执行工具，结果或错误进入下一轮。advance 推进任务，全部完成后 finish 返回摘要。read_file 限 6000 字节，search 按字面匹配文件名和文本，忽略隐藏项，最多返回 50 条。run 分别提供退出码、标准输出及错误流，反馈各截取前 3000 字符。
+1. [agent.py](agent.py) 接收任务、连接模型并展示人工审批。
+2. [mini_swe/core.py](mini_swe/core.py) 定义动作协议，校验 JSON，管理任务列表、历史、轮数和验收状态。
+3. [mini_swe/tools.py](mini_swe/tools.py) 实现文件操作、差异预览、命令超时和输出截断。
+4. [benchmark.py](benchmark.py) 在独立临时目录复现缺陷，比较离线回放和真实模型的修复结果。
+
+```mermaid
+flowchart LR
+    A[Task] --> B[Model]
+    B --> C{Parse}
+    C -->|invalid| B
+    C -->|tool| D[Execute]
+    D -->|observation| B
+    C -->|finish| E{Verify}
+    E -->|failed| B
+    E -->|passed| F[Verified]
+    E -->|no check| G[Unverified]
+```
 
 配合 [ReAct](https://arxiv.org/abs/2210.03629) 学习行动和观察，配合 [SWE-agent](https://arxiv.org/abs/2405.15793) 分析工具接口。开发与验收见 [项目进度](PROGRESS.md)。
 

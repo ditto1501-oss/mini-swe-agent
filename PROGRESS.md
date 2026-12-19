@@ -1,3 +1,16 @@
+# 当前阶段 · 修复验证与评测
+
+| 能力 | 验收依据 |
+| --- | --- |
+| 局部编辑与审批 | 唯一匹配、并发改动检查、换行保留 |
+| 自动验收与重试 | 命令行集成测试验证失败反馈和二次验收 |
+| 跨平台回归 | [查看最新六组作业与评测产物](https://github.com/ditto1501-oss/mini-swe-agent/actions/workflows/test.yml) |
+| 真实模型 | [#3](https://github.com/ditto1501-oss/mini-swe-agent/issues/3) 待配置与验收 |
+
+下一步按 [实验设计](docs/EVALUATION.md) 记录真实模型多轮结果。发布前仍需人工检查最终补丁。历史表格保留各阶段当时状态。
+
+---
+
 # v0.1.0 项目管理
 
 [里程碑](https://github.com/ditto1501-oss/mini-swe-agent/milestone/1) · [任务列表](https://github.com/ditto1501-oss/mini-swe-agent/issues) · [测试记录](https://github.com/ditto1501-oss/mini-swe-agent/actions)

@@ -18,3 +18,5 @@ __pycache__/
 *.sw[pon]
 
 scratch/
+
+*.jsonl
