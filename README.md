@@ -2,12 +2,41 @@
 
 一个以学习为目的、从零逐步实现的 Mini SWE Agent 项目。重点是理解 SWE Agent 的底层原理、系统架构和运行机制，并保留学习者自主思考与编程实践的空间。
 
-## 当前状态
+## 快速运行
 
-- 当前阶段：建立跨设备开发与上下文同步机制。
-- 仓库尚无 Mini SWE Agent 核心代码，也没有可运行入口、依赖清单或自动化测试。
-- 编程语言、模型服务、依赖管理、工具执行方式和整体架构均待讨论确认。
-- 最新任务与待确认事项见 [PROGRESS.md](PROGRESS.md)。
+Python 3.9+，只用标准库。在仓库根目录执行，Windows 可将 python3 换为 py。
+
+```sh
+python3 agent.py --demo
+python3 -m unittest discover -s tests -v
+```
+
+演示在临时目录创建错误的加法函数和检查脚本。固定动作通过真实执行器运行，预期先看到 Test exit: 1，再看到 Test exit: 0 和 Repair verified.。无需联网或配置模型。
+
+## 接入模型
+
+配置兼容 Chat Completions 的服务。以下为 macOS 或 Linux 示例，端口与模型名按实际服务替换。需要鉴权时通过环境变量 SWE_API_KEY 注入。只连接可信服务，远程连接使用 HTTPS。
+
+```sh
+export SWE_BASE_URL=http://localhost:8000/v1
+export SWE_MODEL=your-model
+mkdir scratch
+printf 'def add(a, b): return a - b\n' > scratch/calc.py
+printf 'from calc import add\nassert add(2, 3) == 5\n' > scratch/check.py
+python3 -B scratch/check.py
+python3 agent.py --root scratch --task "Fix add in calc.py. Run python -B check.py before and after. Do not change check.py."
+python3 -B scratch/check.py
+```
+
+首次检查应失败。最后独立核对检查脚本未变、实现正确且退出码为零。模型的完成声明只代表自报结果。最多请求 20 轮，可用 `--max-steps` 调整。
+
+**只在隔离的、无敏感数据的一次性环境中使用。** 文件内容与命令输出会发送给模型。读和搜自动执行，写入整份文件与命令逐次展示并要求输入 y。命令在本机以当前用户身份运行，可以访问工作区外资源。工作目录、路径检查和 20 秒超时均不提供沙箱隔离。拒绝可疑命令，按 Ctrl+C 中止。
+
+## 阅读顺序
+
+从 [agent.py](agent.py) 的 solve 开始。模型先通过 plan 列出子任务，每轮从任务和历史观察构建输入，parse 校验 JSON，execute 执行工具，结果或错误进入下一轮。advance 推进任务，全部完成后 finish 返回摘要。read_file 限 6000 字节，search 按字面匹配文件名和文本，忽略隐藏项，最多返回 50 条。run 分别提供退出码、标准输出及错误流，反馈各截取前 3000 字符。
+
+配合 [ReAct](https://arxiv.org/abs/2210.03629) 学习行动和观察，配合 [SWE-agent](https://arxiv.org/abs/2405.15793) 分析工具接口。开发与验收见 [项目进度](PROGRESS.md)。
 
 ## 跨设备协作
 
@@ -40,7 +69,7 @@ git pull --ff-only
 
 随后阅读 `AGENTS.md`、`README.md`、`PROGRESS.md` 和相关开发日志，再决定下一步。遇到未提交修改、分支分叉或记录不一致时，先告知用户并处理，不能覆盖已有成果。
 
-当前没有安装或运行 Agent 的命令；待首个可运行模块经讨论并实现后，再补充实际验证过的说明。
+切换设备后先运行离线测试。
 
 ## 结束或切换设备
 

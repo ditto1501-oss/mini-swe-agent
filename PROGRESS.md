@@ -1,3 +1,21 @@
+# v0.1.0 项目管理
+
+[里程碑](https://github.com/ditto1501-oss/mini-swe-agent/milestone/1) · [任务列表](https://github.com/ditto1501-oss/mini-swe-agent/issues) · [测试记录](https://github.com/ditto1501-oss/mini-swe-agent/actions)
+
+| 任务 | 验收标准 | 本次开发记录 |
+| --- | --- | --- |
+| #1 核心功能 | 能拆分任务、执行工具、反馈异常并完成演示 | macOS Python 3.9.6 本地 9 项通过 |
+| #2 跨平台 | CI 覆盖三种系统、两版 Python | 见 Actions |
+| #3 真实模型 | 无脚本引导修复、保留原测试并独立复验 | 待配置模型 |
+
+## 工作流
+
+每个变更建立 Issue，写明复现和验收条件，归入里程碑。开始后标记进行中，分支关联 Issue，PR 附测试证据。CI 通过并审查变更后合并，按验收情况关闭任务。实际状态以 GitHub 为准。三项验收全部通过后才发布 v0.1.0。发布前检查敏感信息、更新使用说明和日志、记录已知限制。下一阶段范围待讨论。
+
+---
+
+以下为早期基础设施阶段快照，保留当时记录。
+
 # 项目进度
 
 最后更新：2026-11-22（Asia/Shanghai）
